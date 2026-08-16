@@ -76,6 +76,20 @@ No modo `figura`, faça uma pinça em cada vértice. Depois de três pontos, apr
 primeiro vértice e faça outra pinça para fechar a forma. No modo `angulo`, estenda polegar e
 indicador em forma de L; o valor é atualizado ao vivo.
 
+## Executável standalone (Windows)
+
+Gera um `camgeom.exe` que roda sem precisar de Python instalado (o modelo do MediaPipe
+continua sendo baixado no primeiro uso, como no modo de desenvolvimento):
+
+```powershell
+python -m pip install -e ".[build]"
+python -m PyInstaller packaging\camgeom.spec --noconfirm
+```
+
+O resultado fica em `dist\camgeom\` (modo pasta — inicialização mais rápida e mais fácil de
+depurar que um único arquivo). Distribua a pasta inteira; `camgeom.exe` sozinho não funciona
+sem as DLLs ao lado. `dist\` e `build\` não são versionados.
+
 ## Testes
 
 ```powershell

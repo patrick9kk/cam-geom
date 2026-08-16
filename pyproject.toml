@@ -19,6 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<9"]
+build = ["pyinstaller>=6.10,<7"]
 
 [project.scripts]
 camgeom = "camgeom.main:main"

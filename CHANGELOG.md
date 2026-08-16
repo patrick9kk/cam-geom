@@ -12,7 +12,9 @@ Todas as mudanças relevantes deste projeto são registradas neste arquivo.
 - pinça para congelar ou retomar a medição sem interromper o rastreamento;
 - punho fechado por 0,8 segundo para limpar a figura dinâmica;
 - tolerância de 0,4 segundo para perdas momentâneas de landmarks;
-- rejeição de polígonos autointerseccionados ou praticamente colineares.
+- rejeição de polígonos autointerseccionados ou praticamente colineares;
+- empacotamento standalone para Windows via PyInstaller (`packaging/camgeom.spec`,
+  extra opcional `[build]`), sem exigir Python instalado para rodar `camgeom.exe`.
 
 ### Corrigido
 
