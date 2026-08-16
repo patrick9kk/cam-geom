@@ -104,9 +104,12 @@ Gera um `camgeom.exe` que roda sem precisar de Python instalado (o modelo do Med
 continua sendo baixado no primeiro uso, como no modo de desenvolvimento):
 
 ```powershell
-python -m pip install -e ".[build]"
+python -m pip install -e ".[build,voice]"
 python -m PyInstaller packaging\camgeom.spec --noconfirm
 ```
+
+O extra `voice` garante que o executável também inclua os comandos de voz. Para gerar uma
+versão menor, sem esse recurso opcional, instale somente `.[build]`.
 
 O resultado fica em `dist\camgeom\` (modo pasta — inicialização mais rápida e mais fácil de
 depurar que um único arquivo). Distribua a pasta inteira; `camgeom.exe` sozinho não funciona

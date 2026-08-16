@@ -15,7 +15,8 @@ figuras geométricas no ar e exibir os ângulos formados entre dedos ou vértice
 - OpenCV para captura e interface;
 - MediaPipe para rastreamento das mãos;
 - NumPy como dependência científica do pipeline;
-- pytest para testes sem acesso à câmera.
+- pytest para testes sem acesso à câmera;
+- Ruff para análise estática e PyInstaller para o executável Windows.
 
 ## Arquitetura
 
@@ -28,6 +29,8 @@ src/camgeom/
   fingertip_shape.py polígonos dinâmicos entre dedos e medições
   shapes.py       estado de vértices, polígonos e traços
   overlay.py      esqueleto, desenhos, ângulos e HUD
+  voice.py        comandos de voz offline para congelar/retomar
+  voice_model.py  download e cache verificado do modelo Vosk
   main.py         argumentos e loop da aplicação
 ```
 

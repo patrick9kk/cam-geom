@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import time
 from collections import deque
+from collections.abc import Hashable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -42,12 +43,12 @@ class LandmarkSmoother:
     def __init__(self, window_size: int = 4, jump_reset_distance: float = 0.2) -> None:
         if window_size < 1:
             raise ValueError("A janela de suavização deve ser positiva.")
-        self._history: dict[int, deque[tuple[Point3D, ...]]] = {}
+        self._history: dict[Hashable, deque[tuple[Point3D, ...]]] = {}
         self._window_size = window_size
         self._jump_reset_distance = jump_reset_distance
 
-    def smooth(self, hand_index: int, landmarks: tuple[Point3D, ...]) -> tuple[Point3D, ...]:
-        history = self._history.setdefault(hand_index, deque(maxlen=self._window_size))
+    def smooth(self, hand_id: Hashable, landmarks: tuple[Point3D, ...]) -> tuple[Point3D, ...]:
+        history = self._history.setdefault(hand_id, deque(maxlen=self._window_size))
         if history and self._looks_like_different_hand(history[-1], landmarks):
             history.clear()
         history.append(landmarks)
@@ -67,10 +68,19 @@ class LandmarkSmoother:
         wrist_jump = math.dist(previous[0][:2], current[0][:2])
         return wrist_jump > self._jump_reset_distance
 
-    def discard_missing(self, visible_count: int) -> None:
-        for index in tuple(self._history):
-            if index >= visible_count:
-                del self._history[index]
+    def discard_missing(self, visible_ids: set[Hashable]) -> None:
+        for hand_id in tuple(self._history):
+            if hand_id not in visible_ids:
+                del self._history[hand_id]
+
+
+def _tracking_ids(handedness: list[str]) -> list[Hashable]:
+    """Usa handedness estável; recorre ao índice apenas para rótulos ambíguos."""
+    counts = {label: handedness.count(label) for label in set(handedness)}
+    return [
+        label if label != "Unknown" and counts[label] == 1 else (label, index)
+        for index, label in enumerate(handedness)
+    ]
 
 
 class HandTracker:
@@ -109,10 +119,19 @@ class HandTracker:
         tracked: list[TrackedHand] = []
         hand_landmarks = result.hand_landmarks or []
         handedness = result.handedness or []
+        classifications = [
+            labels[0] if labels else None for labels in handedness[: len(hand_landmarks)]
+        ]
+        classifications.extend([None] * (len(hand_landmarks) - len(classifications)))
+        hand_labels = [
+            classification.category_name if classification else "Unknown"
+            for classification in classifications
+        ]
+        tracking_ids = _tracking_ids(hand_labels)
         for index, raw_hand in enumerate(hand_landmarks):
             points = tuple((point.x, point.y, point.z) for point in raw_hand)
-            points = self._smoother.smooth(index, points)
-            classification = handedness[index][0] if index < len(handedness) else None
+            points = self._smoother.smooth(tracking_ids[index], points)
+            classification = classifications[index]
             tracked.append(
                 TrackedHand(
                     landmarks=points,
@@ -120,7 +139,7 @@ class HandTracker:
                     score=float(classification.score) if classification else 0.0,
                 )
             )
-        self._smoother.discard_missing(len(tracked))
+        self._smoother.discard_missing(set(tracking_ids))
         return tracked
 
     def close(self) -> None:

@@ -1,6 +1,6 @@
 import pytest
 
-from camgeom.hand_tracker import LandmarkSmoother
+from camgeom.hand_tracker import LandmarkSmoother, _tracking_ids
 
 
 def _hand(x: float) -> tuple[tuple[float, float, float], ...]:
@@ -30,6 +30,25 @@ def test_discard_missing_drops_history_for_absent_hands() -> None:
     smoother.smooth(0, _hand(0.1))
     smoother.smooth(1, _hand(0.2))
 
-    smoother.discard_missing(1)
+    smoother.discard_missing({0})
     result = smoother.smooth(1, _hand(0.9))
     assert result[0] == pytest.approx((0.9, 0.9, 0.0))
+
+
+def test_handedness_keeps_close_hands_separate_when_result_order_swaps() -> None:
+    smoother = LandmarkSmoother(window_size=4)
+    first_ids = _tracking_ids(["Left", "Right"])
+    smoother.smooth(first_ids[0], _hand(0.40))
+    smoother.smooth(first_ids[1], _hand(0.55))
+
+    swapped_ids = _tracking_ids(["Right", "Left"])
+    right = smoother.smooth(swapped_ids[0], _hand(0.55))
+    left = smoother.smooth(swapped_ids[1], _hand(0.40))
+
+    assert right[0] == pytest.approx((0.55, 0.55, 0.0))
+    assert left[0] == pytest.approx((0.40, 0.40, 0.0))
+
+
+def test_tracking_ids_fall_back_to_indices_for_ambiguous_labels() -> None:
+    assert _tracking_ids(["Unknown", "Unknown"]) == [("Unknown", 0), ("Unknown", 1)]
+    assert _tracking_ids(["Left", "Left"]) == [("Left", 0), ("Left", 1)]

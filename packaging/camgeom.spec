@@ -22,7 +22,9 @@ SRC_DIR = os.path.join(PROJECT_ROOT, "src")
 datas = []
 binaries = []
 hiddenimports = []
-for package in ("mediapipe", "cv2"):
+# Vosk carrega libvosk.dll a partir do próprio diretório do pacote em runtime;
+# por isso seus binários precisam preservar esse destino dentro de `_internal`.
+for package in ("mediapipe", "cv2", "vosk"):
     package_datas, package_binaries, package_hiddenimports = collect_all(package)
     datas += package_datas
     binaries += package_binaries

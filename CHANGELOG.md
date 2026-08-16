@@ -17,7 +17,12 @@ Todas as mudanças relevantes deste projeto são registradas neste arquivo.
 ### Corrigido
 
 - `download.py` centraliza o download com verificação de SHA-256, antes duplicado entre o
-  modelo de mãos e (agora) o modelo de voz.
+  modelo de mãos e (agora) o modelo de voz;
+- a suavização usa a identidade `Left`/`Right` da mão e não mistura landmarks quando duas
+  mãos próximas trocam de posição na lista retornada pelo MediaPipe;
+- a receita do executável standalone inclui as dependências de voz, mantendo `--voice`
+  funcional também na distribuição sem Python, inclusive as DLLs nativas do Vosk;
+- a CI valida lint e geração dos pacotes, além da suíte pytest em Python 3.10–3.14.
 
 ## [1.1.0] - 2026-08-16
 

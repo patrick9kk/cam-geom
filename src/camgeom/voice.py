@@ -112,7 +112,7 @@ class VoiceCommandListener:
         self._stream.stop()
         self._stream.close()
 
-    def __enter__(self) -> VoiceCommandListener:
+    def __enter__(self) -> VoiceCommandListener:  # noqa: PYI034 - Python 3.10
         return self
 
     def __exit__(self, *_: object) -> None:
