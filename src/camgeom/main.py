@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import time
 from datetime import datetime
 from pathlib import Path
@@ -27,6 +28,7 @@ from camgeom.gestures import (
 from camgeom.hand_tracker import HandTracker, TrackedHand
 from camgeom.overlay import Overlay, normalized_to_pixel
 from camgeom.shapes import DrawingState
+from camgeom.voice import VoiceCommandListener
 
 MODES = ("dedos", "figura", "livre", "angulo")
 PALM_LANDMARKS = (0, 5, 9, 13, 17)
@@ -46,6 +48,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--no-mirror", action="store_true", help="não espelhar a imagem")
     parser.add_argument("--model", type=Path, help="arquivo .task alternativo do Hand Landmarker")
     parser.add_argument("--output-dir", type=Path, default=Path("captures"))
+    parser.add_argument(
+        "--voice",
+        action="store_true",
+        help="ativa comandos de voz para congelar/retomar no modo dedos (diga "
+        "'congela' ou 'continua'); evita que o gesto de pinça mexa na figura",
+    )
+    parser.add_argument(
+        "--voice-model", type=Path, help="diretório alternativo do modelo de voz do Vosk"
+    )
     return parser
 
 
@@ -124,9 +135,14 @@ def run(args: argparse.Namespace) -> int:
     message = "Mostre uma mão para a câmera"
 
     try:
+        voice_context = (
+            VoiceCommandListener(model_path=args.voice_model)
+            if args.voice
+            else contextlib.nullcontext()
+        )
         with Camera(args.camera, args.width, args.height) as camera, HandTracker(
             max_hands=args.max_hands, model_path=args.model
-        ) as tracker:
+        ) as tracker, voice_context as voice_listener:
             while True:
                 frame = camera.read()
                 if not args.no_mirror:
@@ -149,6 +165,7 @@ def run(args: argparse.Namespace) -> int:
                         closed_fist and not any_pinching, frame_time
                     )
                     pinch_started = pinch_latch.rising_edge(any_pinching)
+                    voice_command = voice_listener.poll() if voice_listener is not None else None
                     if fist_completed:
                         fingertip_state.clear()
                         message = "Medição limpa"
@@ -158,16 +175,22 @@ def run(args: argparse.Namespace) -> int:
                             if fingertip_state.frozen
                             else "Medição ao vivo"
                         )
+                    elif voice_command == "pausar" and fingertip_state.freeze():
+                        message = "Medição congelada (voz)"
+                    elif voice_command == "continuar" and fingertip_state.unfreeze(frame_time):
+                        message = "Medição ao vivo (voz)"
                     fingertip_state.update(
                         _fingertip_hands(hands, width, height, not args.no_mirror),
                         width,
                         height,
                         frame_time,
                     )
-                    if not fist_completed and not any_pinching:
+                    if not fist_completed and not any_pinching and voice_command is None:
+                        pause_hint = "diga 'congela'" if voice_listener is not None else "pinça: congelar"
+                        resume_hint = "diga 'continua'" if voice_listener is not None else "pinça: voltar ao vivo"
                         message = {
-                            "AO VIVO": "Estenda 3 ou mais dedos | pinça: congelar",
-                            "CONGELADO": "Pinça: voltar ao vivo | punho: limpar",
+                            "AO VIVO": f"Estenda 3 ou mais dedos | {pause_hint}",
+                            "CONGELADO": f"{resume_hint} | punho: limpar",
                             "FORMA INSUFICIENTE": "Estenda pelo menos 3 dedos",
                         }[fingertip_state.status]
                     clear_latch.rising_edge(False)

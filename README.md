@@ -9,7 +9,8 @@ rastreia a mão em tempo real, permite desenhar no ar, montar polígonos e medir
 - polígonos automáticos entre as pontas dos dedos estendidos;
 - área em pixels quadrados e percentual do quadro;
 - ângulos internos e abertura entre dedos consecutivos;
-- pinça para congelar ou retomar a medição;
+- pinça para congelar ou retomar a medição, ou comando de voz ("congela"/"continua") no lugar
+  da pinça, já que ela mexe justamente nos dedos que formam a figura;
 - cursor controlado pela ponta do indicador;
 - gesto de pinça para desenhar ou registrar vértices;
 - fechamento automático de polígonos e cálculo dos ângulos internos;
@@ -53,7 +54,9 @@ Argumentos úteis:
 - `--width` e `--height`: resolução solicitada à webcam;
 - `--no-mirror`: desativa o espelhamento da imagem;
 - `--model`: usa um arquivo `.task` local alternativo;
-- `--output-dir`: pasta das capturas de tela.
+- `--output-dir`: pasta das capturas de tela;
+- `--voice`: ativa o congelar/retomar por voz no modo `dedos` (veja abaixo);
+- `--voice-model`: usa um diretório de modelo do Vosk alternativo.
 
 Controles:
 
@@ -75,6 +78,25 @@ congela a geometria e outra pinça retoma a medição; o vídeo e o esqueleto co
 No modo `figura`, faça uma pinça em cada vértice. Depois de três pontos, aproxime o cursor do
 primeiro vértice e faça outra pinça para fechar a forma. No modo `angulo`, estenda polegar e
 indicador em forma de L; o valor é atualizado ao vivo.
+
+## Comandos de voz (opcional)
+
+A pinça usada para congelar a figura no modo `dedos` mexe justamente nos dedos que formam a
+figura, então o gesto pode distorcer o desenho no instante em que ele é capturado. Com
+`--voice`, diga **"congela"** (ou "congelar"/"pausa") para congelar e **"continua"** (ou
+"continuar"/"retoma"/"retomar") para voltar ao vivo — sem tocar nos dedos. O punho fechado e a
+tecla `c` continuam limpando normalmente.
+
+```powershell
+python -m pip install -e ".[voice]"
+python -m camgeom --voice
+```
+
+No primeiro uso com `--voice`, um modelo de reconhecimento de voz em português (Vosk, ~31 MB)
+é baixado, validado por SHA-256 e guardado no mesmo cache local do modelo de mãos — nenhum
+áudio é enviado pela rede, o reconhecimento roda totalmente offline. O vocabulário reconhecido
+é restrito de propósito a essas poucas palavras (em vez do português inteiro), o que deixa o
+reconhecimento mais rápido e evita que conversas por perto disparem o comando por engano.
 
 ## Executável standalone (Windows)
 
@@ -109,6 +131,10 @@ src/camgeom/
   hand_tracker.py integração e suavização do MediaPipe
   shapes.py       estado de traços, vértices e polígonos
   overlay.py      renderização da interface
+  download.py     download com verificação de SHA-256 (compartilhado)
+  model.py        cache do modelo do MediaPipe Hand Landmarker
+  voice_model.py  cache do modelo de voz do Vosk
+  voice.py        escuta do microfone e casamento de comandos de voz
   main.py         CLI e loop principal
 tests/            testes automatizados
 ```
@@ -117,13 +143,15 @@ O planejamento original e o roadmap estão em [PLANNING.md](PLANNING.md).
 
 ## Versão
 
-Versão atual: **1.1.0**. Consulte [CHANGELOG.md](CHANGELOG.md).
+Versão atual: **1.2.0**. Consulte [CHANGELOG.md](CHANGELOG.md).
 
 ## Privacidade
 
 Os frames são processados localmente. O aplicativo não envia imagens pela rede. Uma imagem só
 é gravada quando o usuário pressiona `s`. Na primeira execução, o modelo oficial Hand Landmarker
-é baixado do armazenamento do Google, validado por SHA-256 e guardado no cache local.
+é baixado do armazenamento do Google, validado por SHA-256 e guardado no cache local. Com
+`--voice`, o áudio do microfone também é processado inteiramente local (Vosk); nenhum áudio é
+enviado pela rede, só o modelo de voz é baixado (uma vez, também validado por SHA-256).
 
 ## Licença
 

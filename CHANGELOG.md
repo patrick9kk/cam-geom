@@ -2,6 +2,23 @@
 
 Todas as mudanças relevantes deste projeto são registradas neste arquivo.
 
+## [1.2.0] - 2026-08-16
+
+### Adicionado
+
+- comandos de voz opcionais (`--voice`) para congelar/retomar a medição no modo `dedos` sem
+  usar a pinça, que mexe justamente nos dedos que formam a figura;
+- modelo de voz do Vosk (português, offline) baixado e validado por SHA-256 sob demanda,
+  reaproveitando o mesmo cache local do modelo de mãos;
+- reconhecimento com vocabulário restrito às palavras de comando (mais rápido e menos sujeito
+  a falso positivo por conversas próximas) e reação ao resultado parcial da fala, sem esperar
+  o reconhecedor detectar silêncio no fim da frase.
+
+### Corrigido
+
+- `download.py` centraliza o download com verificação de SHA-256, antes duplicado entre o
+  modelo de mãos e (agora) o modelo de voz.
+
 ## [1.1.0] - 2026-08-16
 
 ### Adicionado

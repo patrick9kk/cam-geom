@@ -158,3 +158,25 @@ def test_freeze_persists_until_second_toggle() -> None:
 def test_cannot_freeze_without_a_valid_shape() -> None:
     state = FingertipShapeState()
     assert not state.toggle_freeze(now=1.0)
+
+
+def test_explicit_freeze_and_unfreeze_are_idempotent() -> None:
+    hand = _hand(
+        "h", "E", (50, 150), (50, 100),
+        [(4, 0, 100), (8, 50, 0), (12, 100, 100)],
+    )
+    state = FingertipShapeState()
+
+    # comandos de voz: "congela" e "continua" não dependem do estado atual, ao
+    # contrário do toggle usado pela pinça.
+    assert not state.unfreeze(now=1.0)
+    assert not state.freeze()  # ainda sem forma válida
+
+    state.update([hand], 200, 200, now=1.0)
+    assert state.freeze()
+    assert state.status == "CONGELADO"
+    assert not state.freeze()  # já congelado: no-op
+
+    assert state.unfreeze(now=2.0)
+    assert state.status == "AO VIVO"
+    assert not state.unfreeze(now=2.1)  # já ao vivo: no-op

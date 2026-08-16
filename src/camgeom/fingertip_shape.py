@@ -247,16 +247,26 @@ class FingertipShapeState:
             self.last_valid_at = None
         return self.measurement
 
-    def toggle_freeze(self, now: float) -> bool:
-        """Alterna congelamento; retorna False quando ainda não há forma para congelar."""
-        if self.frozen:
-            self.frozen = False
-            self.last_valid_at = now
-            return True
-        if self.measurement is None:
+    def freeze(self) -> bool:
+        """Congela a última forma válida; não faz nada se já congelado ou sem forma."""
+        if self.frozen or self.measurement is None:
             return False
         self.frozen = True
         return True
+
+    def unfreeze(self, now: float) -> bool:
+        """Retoma a medição ao vivo; não faz nada se já estiver ao vivo."""
+        if not self.frozen:
+            return False
+        self.frozen = False
+        self.last_valid_at = now
+        return True
+
+    def toggle_freeze(self, now: float) -> bool:
+        """Alterna congelamento; retorna False quando ainda não há forma para congelar."""
+        if self.frozen:
+            return self.unfreeze(now)
+        return self.freeze()
 
     def clear(self) -> None:
         self.measurement = None
