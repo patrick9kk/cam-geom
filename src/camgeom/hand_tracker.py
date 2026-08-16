@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import deque
 from dataclasses import dataclass
+import math
 from pathlib import Path
 import time
 from typing import Any
@@ -29,16 +30,26 @@ class TrackedHand:
 
 
 class LandmarkSmoother:
-    """Média móvel independente por mão para diminuir tremores."""
+    """Média móvel independente por mão para diminuir tremores.
 
-    def __init__(self, window_size: int = 4) -> None:
+    O índice de mão do MediaPipe reflete a posição no resultado do frame atual,
+    não uma identidade estável entre frames: quando uma mão some ou aparece, a
+    mão que ocupa um índice pode mudar de um frame para o outro. Um salto grande
+    na posição do punho é tratado como troca de mão e reinicia o histórico
+    daquele índice, em vez de misturar médias de mãos diferentes.
+    """
+
+    def __init__(self, window_size: int = 4, jump_reset_distance: float = 0.2) -> None:
         if window_size < 1:
             raise ValueError("A janela de suavização deve ser positiva.")
         self._history: dict[int, deque[tuple[Point3D, ...]]] = {}
         self._window_size = window_size
+        self._jump_reset_distance = jump_reset_distance
 
     def smooth(self, hand_index: int, landmarks: tuple[Point3D, ...]) -> tuple[Point3D, ...]:
         history = self._history.setdefault(hand_index, deque(maxlen=self._window_size))
+        if history and self._looks_like_different_hand(history[-1], landmarks):
+            history.clear()
         history.append(landmarks)
         averaged = []
         for index in range(len(landmarks)):
@@ -49,6 +60,12 @@ class LandmarkSmoother:
                 )
             )
         return tuple(averaged)  # type: ignore[return-value]
+
+    def _looks_like_different_hand(
+        self, previous: tuple[Point3D, ...], current: tuple[Point3D, ...]
+    ) -> bool:
+        wrist_jump = math.dist(previous[0][:2], current[0][:2])
+        return wrist_jump > self._jump_reset_distance
 
     def discard_missing(self, visible_count: int) -> None:
         for index in tuple(self._history):

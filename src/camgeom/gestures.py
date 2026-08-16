@@ -37,19 +37,17 @@ def is_pinching(landmarks: Sequence[Landmark], threshold: float = 0.42) -> bool:
     return pinch_ratio(landmarks) <= threshold
 
 
-def _finger_extended(landmarks: Sequence[Landmark], pip: int, tip: int) -> bool:
+def _finger_extended(
+    landmarks: Sequence[Landmark], pip: int, tip: int, threshold: float = 1.12
+) -> bool:
     wrist = landmarks[WRIST][:2]
-    return distance(landmarks[tip][:2], wrist) > distance(landmarks[pip][:2], wrist) * 1.12
+    return distance(landmarks[tip][:2], wrist) > distance(landmarks[pip][:2], wrist) * threshold
 
 
 def finger_states(landmarks: Sequence[Landmark]) -> tuple[bool, bool, bool, bool, bool]:
     _validate(landmarks)
-    wrist = landmarks[WRIST][:2]
-    thumb = distance(landmarks[THUMB_TIP][:2], wrist) > distance(
-        landmarks[THUMB_IP][:2], wrist
-    ) * 1.10
     return (
-        thumb,
+        _finger_extended(landmarks, THUMB_IP, THUMB_TIP, threshold=1.10),
         _finger_extended(landmarks, INDEX_PIP, INDEX_TIP),
         _finger_extended(landmarks, MIDDLE_PIP, MIDDLE_TIP),
         _finger_extended(landmarks, RING_PIP, RING_TIP),

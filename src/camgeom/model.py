@@ -35,11 +35,19 @@ def _sha256(path: Path) -> str:
 
 def ensure_hand_model(path: Path | None = None) -> Path:
     """Retorna modelo válido; baixa o artefato oficial apenas quando necessário."""
-    destination = path or default_model_path()
+    if path is not None:
+        if not path.is_file():
+            raise RuntimeError(
+                f"Arquivo de modelo não encontrado: {path}. "
+                "Informe um --model existente ou omita a opção para baixar o padrão."
+            )
+        if _sha256(path) != MODEL_SHA256:
+            raise RuntimeError(f"O modelo informado é inválido: {path}")
+        return path
+
+    destination = default_model_path()
     if destination.is_file() and _sha256(destination) == MODEL_SHA256:
         return destination
-    if path is not None and destination.exists():
-        raise RuntimeError(f"O modelo informado é inválido: {destination}")
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     partial = destination.with_suffix(".download")
