@@ -21,15 +21,30 @@ def test_dedos_is_the_default_mode() -> None:
 
 
 def test_hand_labels_are_stable_and_localized() -> None:
-    assert _hand_label("Left", 0) == "E"
-    assert _hand_label("Right", 0) == "D"
-    assert _hand_label("Unknown", 1) == "M2"
+    assert _hand_label("Left", 0, mirrored=True) == "E"
+    assert _hand_label("Right", 0, mirrored=True) == "D"
+    assert _hand_label("Unknown", 1, mirrored=True) == "M2"
+
+
+def test_hand_labels_swap_when_the_frame_is_not_mirrored() -> None:
+    # O MediaPipe assume entrada espelhada (selfie); sem espelhar o frame antes
+    # de rastrear (--no-mirror), o rótulo Left/Right sai invertido em relação
+    # à mão real e precisa ser trocado na aplicação.
+    assert _hand_label("Left", 0, mirrored=False) == "D"
+    assert _hand_label("Right", 0, mirrored=False) == "E"
+    assert _hand_label("Unknown", 1, mirrored=False) == "M2"
 
 
 def test_converts_extended_landmarks_to_pixel_vertices() -> None:
     tracked = TrackedHand(_open_landmarks(), "Left", 0.99)
-    groups = _fingertip_hands([tracked], 200, 100)
+    groups = _fingertip_hands([tracked], 200, 100, mirrored=True)
     assert len(groups) == 1
     assert groups[0].hand_label == "E"
     assert [vertex.landmark_index for vertex in groups[0].vertices] == [4, 8, 12, 16, 20]
     assert groups[0].vertices[1].position == (80, 20)
+
+
+def test_converts_extended_landmarks_when_not_mirrored() -> None:
+    tracked = TrackedHand(_open_landmarks(), "Left", 0.99)
+    groups = _fingertip_hands([tracked], 200, 100, mirrored=False)
+    assert groups[0].hand_label == "D"

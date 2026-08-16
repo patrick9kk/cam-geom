@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from itertools import pairwise, product
 
 from camgeom.geometry import (
+    MIN_POLYGON_AREA_PX2,
     Point,
     angle_degrees,
     distance,
@@ -17,7 +18,6 @@ from camgeom.geometry import (
 )
 
 LANDMARK_GRACE_SECONDS = 0.4
-MIN_POLYGON_AREA_PX2 = 25.0
 
 FINGER_LABELS = {4: "P", 8: "I", 12: "M", 16: "A", 20: "Mn"}
 

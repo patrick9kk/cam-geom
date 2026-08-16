@@ -17,7 +17,10 @@ Todas as mudanças relevantes deste projeto são registradas neste arquivo.
 ### Corrigido
 
 - detecção de área quase nula agora usa tolerância absoluta explícita;
-- figuras manuais quase colineares não geram mais ângulos extremos.
+- figuras manuais quase colineares não geram mais ângulos extremos;
+- rótulo de lado da mão (E/D) agora é trocado corretamente quando `--no-mirror` é usado;
+- punho fechado tem prioridade determinística sobre a pinça ao decidir a mensagem exibida quando os dois gestos completam no mesmo frame;
+- `MIN_POLYGON_AREA_PX2` deixou de ser duplicado entre `shapes.py` e `fingertip_shape.py`.
 
 ## [1.0.0] - 2026-08-16
 

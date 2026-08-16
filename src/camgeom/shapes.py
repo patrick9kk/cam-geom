@@ -4,9 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from camgeom.geometry import Point, distance, polygon_area, polygon_internal_angles
-
-MIN_POLYGON_AREA_PX2 = 25.0
+from camgeom.geometry import (
+    MIN_POLYGON_AREA_PX2,
+    Point,
+    distance,
+    polygon_area,
+    polygon_internal_angles,
+)
 
 
 @dataclass

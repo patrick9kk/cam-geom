@@ -7,6 +7,9 @@ from collections.abc import Sequence
 
 Point = tuple[float, float]
 
+MIN_POLYGON_AREA_PX2 = 25.0
+"""Área mínima, em px², abaixo da qual um polígono é tratado como degenerado."""
+
 
 def distance(first: Sequence[float], second: Sequence[float]) -> float:
     """Retorna a distância euclidiana entre dois pontos de mesma dimensão."""

@@ -61,17 +61,24 @@ def _save_frame(frame: Any, output_dir: Path, cv2: Any) -> Path:
     return destination
 
 
-def _hand_label(handedness: str, index: int) -> str:
-    labels = {"Left": "E", "Right": "D"}
+def _hand_label(handedness: str, index: int, mirrored: bool) -> str:
+    """Rotula o lado da mão a partir da classificação de handedness do MediaPipe.
+
+    O MediaPipe assume que a imagem de entrada está espelhada (visão selfie);
+    quando o frame passado ao rastreador não é espelhado, a documentação
+    orienta a trocar o rótulo Left/Right na aplicação, senão o lado exibido
+    fica invertido em relação à mão real do usuário.
+    """
+    labels = {"Left": "E", "Right": "D"} if mirrored else {"Left": "D", "Right": "E"}
     return labels.get(handedness, f"M{index + 1}")
 
 
 def _fingertip_hands(
-    hands: list[TrackedHand], width: int, height: int
+    hands: list[TrackedHand], width: int, height: int, mirrored: bool
 ) -> list[HandFingertips]:
     groups: list[HandFingertips] = []
     for index, hand in enumerate(hands):
-        hand_label = _hand_label(hand.handedness, index)
+        hand_label = _hand_label(hand.handedness, index, mirrored)
         hand_id = f"{hand.handedness}:{index}"
         palm_points = [
             normalized_to_pixel(hand.landmarks[landmark], width, height)
@@ -131,27 +138,33 @@ def run(args: argparse.Namespace) -> int:
                 any_pinching = any(is_pinching(hand.landmarks) for hand in hands)
 
                 if mode == "dedos":
-                    if pinch_latch.rising_edge(
-                        any_pinching
-                    ) and fingertip_state.toggle_freeze(frame_time):
+                    closed_fist = bool(hands) and any(
+                        is_closed_fist(hand.landmarks) for hand in hands
+                    )
+                    # O punho fechado tem prioridade sobre a pinça: com duas mãos, os
+                    # dois gestos podem completar no mesmo frame, e uma prioridade
+                    # implícita (ordem de execução) deixaria a mensagem de uma delas
+                    # sumir sem aviso quando isso acontecesse.
+                    fist_completed = fist_timer.update(
+                        closed_fist and not any_pinching, frame_time
+                    )
+                    pinch_started = pinch_latch.rising_edge(any_pinching)
+                    if fist_completed:
+                        fingertip_state.clear()
+                        message = "Medição limpa"
+                    elif pinch_started and fingertip_state.toggle_freeze(frame_time):
                         message = (
                             "Medição congelada"
                             if fingertip_state.frozen
                             else "Medição ao vivo"
                         )
                     fingertip_state.update(
-                        _fingertip_hands(hands, width, height),
+                        _fingertip_hands(hands, width, height, not args.no_mirror),
                         width,
                         height,
                         frame_time,
                     )
-                    closed_fist = bool(hands) and any(
-                        is_closed_fist(hand.landmarks) for hand in hands
-                    )
-                    if fist_timer.update(closed_fist and not any_pinching, frame_time):
-                        fingertip_state.clear()
-                        message = "Medição limpa"
-                    elif not any_pinching:
+                    if not fist_completed and not any_pinching:
                         message = {
                             "AO VIVO": "Estenda 3 ou mais dedos | pinça: congelar",
                             "CONGELADO": "Pinça: voltar ao vivo | punho: limpar",
