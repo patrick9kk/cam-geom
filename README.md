@@ -6,6 +6,10 @@ rastreia a mão em tempo real, permite desenhar no ar, montar polígonos e medir
 ## Recursos
 
 - rastreamento de até duas mãos com MediaPipe;
+- polígonos automáticos entre as pontas dos dedos estendidos;
+- área em pixels quadrados e percentual do quadro;
+- ângulos internos e abertura entre dedos consecutivos;
+- pinça para congelar ou retomar a medição;
 - cursor controlado pela ponta do indicador;
 - gesto de pinça para desenhar ou registrar vértices;
 - fechamento automático de polígonos e cálculo dos ângulos internos;
@@ -39,13 +43,13 @@ comando `python -m camgeom` disponível no ambiente virtual.
 ## Uso
 
 ```powershell
-python -m camgeom --camera 0 --mode figura
+python -m camgeom --camera 0
 ```
 
 Argumentos úteis:
 
 - `--camera`: índice da webcam (padrão: `0`);
-- `--mode`: modo inicial: `figura`, `livre` ou `angulo`;
+- `--mode`: modo inicial: `dedos` (padrão), `figura`, `livre` ou `angulo`;
 - `--width` e `--height`: resolução solicitada à webcam;
 - `--no-mirror`: desativa o espelhamento da imagem;
 - `--model`: usa um arquivo `.task` local alternativo;
@@ -55,11 +59,18 @@ Controles:
 
 | Ação | Controle |
 |---|---|
+| Formar figura entre dedos | Estender pelo menos três dedos |
+| Congelar/retomar medição | Fazer uma pinça |
+| Limpar no modo `dedos` | Punho fechado por 0,8 s ou tecla `c` |
 | Registrar vértice/desenhar | Aproximar polegar e indicador |
-| Limpar | Palma aberta ou tecla `c` |
+| Limpar nos modos antigos | Palma aberta ou tecla `c` |
 | Trocar modo | Tecla `m` |
 | Salvar captura | Tecla `s` |
 | Sair | `Esc` ou `q` |
+
+No modo `dedos`, estenda pelo menos três dedos de uma ou duas mãos. A figura é atualizada ao vivo
+e mostra a área projetada, os ângulos internos e a abertura entre dedos da mesma mão. Uma pinça
+congela a geometria e outra pinça retoma a medição; o vídeo e o esqueleto continuam ao vivo.
 
 No modo `figura`, faça uma pinça em cada vértice. Depois de três pontos, aproxime o cursor do
 primeiro vértice e faça outra pinça para fechar a forma. No modo `angulo`, estenda polegar e
@@ -80,6 +91,7 @@ src/camgeom/
   camera.py       captura da webcam
   geometry.py     cálculos geométricos puros
   gestures.py     reconhecimento de gestos
+  fingertip_shape.py estado e medições das figuras entre dedos
   hand_tracker.py integração e suavização do MediaPipe
   shapes.py       estado de traços, vértices e polígonos
   overlay.py      renderização da interface
@@ -91,7 +103,7 @@ O planejamento original e o roadmap estão em [PLANNING.md](PLANNING.md).
 
 ## Versão
 
-Versão atual: **1.0.0**. Consulte [CHANGELOG.md](CHANGELOG.md).
+Versão atual: **1.1.0**. Consulte [CHANGELOG.md](CHANGELOG.md).
 
 ## Privacidade
 

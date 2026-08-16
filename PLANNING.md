@@ -25,6 +25,7 @@ src/camgeom/
   hand_tracker.py MediaPipe e média móvel dos landmarks
   geometry.py     distância, ângulo e geometria de polígonos
   gestures.py     pinça, palma aberta e gesto em L
+  fingertip_shape.py polígonos dinâmicos entre dedos e medições
   shapes.py       estado de vértices, polígonos e traços
   overlay.py      esqueleto, desenhos, ângulos e HUD
   main.py         argumentos e loop da aplicação
@@ -35,12 +36,15 @@ src/camgeom/
 1. A webcam fornece um frame, opcionalmente espelhado.
 2. O MediaPipe Tasks encontra até duas mãos e retorna os landmarks normalizados.
 3. Uma média móvel reduz o tremor antes da interpretação dos gestos.
-4. A ponta do indicador controla o cursor.
-5. No modo `figura`, cada início de pinça registra um vértice. Uma pinça próxima ao primeiro
+4. No modo padrão `dedos`, as pontas dos dedos estendidos de até duas mãos formam um polígono
+   dinâmico com área, ângulos internos e abertura entre dedos.
+5. Uma pinça congela ou retoma a geometria sem interromper o vídeo e o rastreamento.
+6. A ponta do indicador controla o cursor nos modos manuais.
+7. No modo `figura`, cada início de pinça registra um vértice. Uma pinça próxima ao primeiro
    ponto fecha a forma e calcula todos os ângulos internos.
-6. No modo `livre`, a pinça mantém a caneta abaixada e forma traços independentes.
-7. No modo `angulo`, o punho é o vértice e as pontas do polegar e do indicador formam os raios.
-8. Uma palma aberta ou a tecla `c` limpa o desenho.
+8. No modo `livre`, a pinça mantém a caneta abaixada e forma traços independentes.
+9. No modo `angulo`, o punho é o vértice e as pontas do polegar e do indicador formam os raios.
+10. Um punho fechado limpa o modo `dedos`; uma palma aberta limpa os modos antigos.
 
 ## Cálculo
 
@@ -66,6 +70,7 @@ mesmos valores.
 - [x] M6 — fechamento de polígonos e ângulos internos;
 - [x] M7 — atalhos, instruções e suavização;
 - [x] M8 — pacote Python, documentação, testes e CI.
+- [x] M9 — polígonos entre dedos, área, congelamento e validação de interseções.
 
 ## Riscos tratados
 
@@ -75,3 +80,6 @@ mesmos valores.
 - privacidade: processamento local e gravação somente sob comando;
 - integridade: modelo oficial baixado uma vez e validado por SHA-256;
 - ambiente sem webcam: lógica central coberta por testes puros.
+- duas mãos: dedos agrupados por mão, busca de ordem simples e rejeição de autointerseções;
+- perda breve de landmarks: última figura válida preservada por 0,4 segundo;
+- quase colinearidade: área mínima de 25 px² antes de calcular ângulos.

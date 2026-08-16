@@ -2,7 +2,13 @@ import math
 
 import pytest
 
-from camgeom.geometry import angle_degrees, distance, polygon_internal_angles
+from camgeom.geometry import (
+    angle_degrees,
+    distance,
+    frame_area_percentage,
+    polygon_area,
+    polygon_internal_angles,
+)
 
 
 def test_distance_in_two_and_three_dimensions() -> None:
@@ -42,3 +48,25 @@ def test_concave_polygon_has_reflex_angle() -> None:
     angles = polygon_internal_angles(arrow)
     assert max(angles) > 180
     assert sum(angles) == pytest.approx(540)
+
+
+def test_polygon_area_is_absolute_in_both_orientations() -> None:
+    square = [(0, 0), (10, 0), (10, 10), (0, 10)]
+    assert polygon_area(square) == 100
+    assert polygon_area(list(reversed(square))) == 100
+
+
+def test_frame_area_percentage() -> None:
+    assert frame_area_percentage(5_000, 200, 100) == pytest.approx(25)
+
+
+@pytest.mark.parametrize(("width", "height"), [(0, 100), (100, 0), (-1, 100)])
+def test_frame_area_percentage_rejects_invalid_dimensions(width: int, height: int) -> None:
+    with pytest.raises(ValueError, match="positivas"):
+        frame_area_percentage(10, width, height)
+
+
+def test_internal_angles_use_explicit_area_tolerance() -> None:
+    almost_collinear = [(0, 0), (100, 0), (200, 0.1)]
+    with pytest.raises(ValueError, match="área diferente de zero"):
+        polygon_internal_angles(almost_collinear, area_tolerance=25)

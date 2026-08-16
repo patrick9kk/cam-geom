@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+import math
+import time
 from collections import deque
 from dataclasses import dataclass
-import math
 from pathlib import Path
-import time
-from typing import Any
+from typing import Any, Self
 
 from camgeom.model import ensure_hand_model
 
@@ -126,7 +126,7 @@ class HandTracker:
     def close(self) -> None:
         self._landmarker.close()
 
-    def __enter__(self) -> "HandTracker":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *_: object) -> None:

@@ -9,13 +9,27 @@ from pathlib import Path
 from typing import Any
 
 from camgeom.camera import Camera, CameraError
+from camgeom.fingertip_shape import (
+    FingertipShapeState,
+    FingerVertex,
+    HandFingertips,
+)
 from camgeom.geometry import angle_degrees
-from camgeom.gestures import GestureLatch, is_l_gesture, is_open_palm, is_pinching
-from camgeom.hand_tracker import HandTracker
+from camgeom.gestures import (
+    GestureLatch,
+    HoldTimer,
+    extended_fingertips,
+    is_closed_fist,
+    is_l_gesture,
+    is_open_palm,
+    is_pinching,
+)
+from camgeom.hand_tracker import HandTracker, TrackedHand
 from camgeom.overlay import Overlay, normalized_to_pixel
 from camgeom.shapes import DrawingState
 
-MODES = ("figura", "livre", "angulo")
+MODES = ("dedos", "figura", "livre", "angulo")
+PALM_LANDMARKS = (0, 5, 9, 13, 17)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -26,7 +40,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--width", type=int, default=1280, help="largura solicitada")
     parser.add_argument("--height", type=int, default=720, help="altura solicitada")
     parser.add_argument("--max-hands", type=int, choices=(1, 2), default=2)
-    parser.add_argument("--mode", choices=MODES, default="figura", help="modo inicial")
+    parser.add_argument(
+        "--mode", choices=MODES, default="dedos", help="modo inicial (padrão: dedos)"
+    )
     parser.add_argument("--no-mirror", action="store_true", help="não espelhar a imagem")
     parser.add_argument("--model", type=Path, help="arquivo .task alternativo do Hand Landmarker")
     parser.add_argument("--output-dir", type=Path, default=Path("captures"))
@@ -39,19 +55,62 @@ def _next_mode(current: str) -> str:
 
 def _save_frame(frame: Any, output_dir: Path, cv2: Any) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
-    destination = output_dir / f"camgeom-{datetime.now():%Y%m%d-%H%M%S}.png"
+    destination = output_dir / f"camgeom-{datetime.now().astimezone():%Y%m%d-%H%M%S}.png"
     if not cv2.imwrite(str(destination), frame):
         raise OSError(f"Não foi possível salvar {destination}.")
     return destination
+
+
+def _hand_label(handedness: str, index: int) -> str:
+    labels = {"Left": "E", "Right": "D"}
+    return labels.get(handedness, f"M{index + 1}")
+
+
+def _fingertip_hands(
+    hands: list[TrackedHand], width: int, height: int
+) -> list[HandFingertips]:
+    groups: list[HandFingertips] = []
+    for index, hand in enumerate(hands):
+        hand_label = _hand_label(hand.handedness, index)
+        hand_id = f"{hand.handedness}:{index}"
+        palm_points = [
+            normalized_to_pixel(hand.landmarks[landmark], width, height)
+            for landmark in PALM_LANDMARKS
+        ]
+        palm_center = (
+            sum(point[0] for point in palm_points) / len(palm_points),
+            sum(point[1] for point in palm_points) / len(palm_points),
+        )
+        vertices = tuple(
+            FingerVertex(
+                hand_id=hand_id,
+                hand_label=hand_label,
+                landmark_index=landmark,
+                position=normalized_to_pixel(position, width, height),
+            )
+            for landmark, position in extended_fingertips(hand.landmarks)
+        )
+        groups.append(
+            HandFingertips(
+                hand_id=hand_id,
+                hand_label=hand_label,
+                wrist=normalized_to_pixel(hand.landmarks[0], width, height),
+                palm_center=palm_center,
+                vertices=vertices,
+            )
+        )
+    return groups
 
 
 def run(args: argparse.Namespace) -> int:
     import cv2
 
     state = DrawingState()
+    fingertip_state = FingertipShapeState()
     overlay = Overlay()
     pinch_latch = GestureLatch()
     clear_latch = GestureLatch()
+    fist_timer = HoldTimer(0.8)
     mode = args.mode
     previous_time = time.perf_counter()
     fps = 0.0
@@ -68,14 +127,44 @@ def run(args: argparse.Namespace) -> int:
                 hands = tracker.process(frame)
                 height, width = frame.shape[:2]
                 primary = hands[0] if hands else None
+                frame_time = time.perf_counter()
+                any_pinching = any(is_pinching(hand.landmarks) for hand in hands)
 
-                pinching = bool(primary and is_pinching(primary.landmarks))
-                open_palm = bool(primary and is_open_palm(primary.landmarks))
-                if clear_latch.rising_edge(open_palm):
-                    state.clear()
-                    message = "Canvas limpo"
-
-                if primary:
+                if mode == "dedos":
+                    if pinch_latch.rising_edge(
+                        any_pinching
+                    ) and fingertip_state.toggle_freeze(frame_time):
+                        message = (
+                            "Medição congelada"
+                            if fingertip_state.frozen
+                            else "Medição ao vivo"
+                        )
+                    fingertip_state.update(
+                        _fingertip_hands(hands, width, height),
+                        width,
+                        height,
+                        frame_time,
+                    )
+                    closed_fist = bool(hands) and any(
+                        is_closed_fist(hand.landmarks) for hand in hands
+                    )
+                    if fist_timer.update(closed_fist and not any_pinching, frame_time):
+                        fingertip_state.clear()
+                        message = "Medição limpa"
+                    elif not any_pinching:
+                        message = {
+                            "AO VIVO": "Estenda 3 ou mais dedos | pinça: congelar",
+                            "CONGELADO": "Pinça: voltar ao vivo | punho: limpar",
+                            "FORMA INSUFICIENTE": "Estenda pelo menos 3 dedos",
+                        }[fingertip_state.status]
+                    clear_latch.rising_edge(False)
+                elif primary:
+                    fist_timer.reset()
+                    pinching = is_pinching(primary.landmarks)
+                    open_palm = is_open_palm(primary.landmarks)
+                    if clear_latch.rising_edge(open_palm):
+                        state.clear()
+                        message = "Canvas limpo"
                     cursor = normalized_to_pixel(primary.landmarks[8], width, height)
                     if mode == "figura" and pinch_latch.rising_edge(pinching):
                         closed = state.add_vertex(cursor)
@@ -98,6 +187,7 @@ def run(args: argparse.Namespace) -> int:
                 else:
                     pinch_latch.rising_edge(False)
                     clear_latch.rising_edge(False)
+                    fist_timer.reset()
                     state.update_freehand((0, 0), False)
                     message = "Mostre uma mão para a câmera"
 
@@ -107,8 +197,11 @@ def run(args: argparse.Namespace) -> int:
                 fps = instantaneous_fps if fps == 0 else fps * 0.9 + instantaneous_fps * 0.1
                 previous_time = current_time
 
+                if mode == "dedos":
+                    overlay.draw_fingertip_shape(frame, fingertip_state)
+                else:
+                    overlay.draw_shapes(frame, state)
                 overlay.draw_hands(frame, hands)
-                overlay.draw_shapes(frame, state)
                 overlay.draw_hud(frame, mode, fps, message)
                 cv2.imshow("Cam Geom", frame)
                 key = cv2.waitKey(1) & 0xFF
@@ -116,10 +209,14 @@ def run(args: argparse.Namespace) -> int:
                     break
                 if key == ord("c"):
                     state.clear()
+                    fingertip_state.clear()
                     message = "Canvas limpo"
                 elif key == ord("m"):
                     mode = _next_mode(mode)
                     pinch_latch.rising_edge(False)
+                    clear_latch.rising_edge(False)
+                    fist_timer.reset()
+                    state.update_freehand((0, 0), False)
                     message = f"Modo alterado para {mode}"
                 elif key == ord("s"):
                     saved = _save_frame(frame, args.output_dir, cv2)

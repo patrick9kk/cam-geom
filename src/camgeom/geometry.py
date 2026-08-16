@@ -47,12 +47,30 @@ def polygon_signed_area(vertices: Sequence[Point]) -> float:
     return doubled_area / 2.0
 
 
-def polygon_internal_angles(vertices: Sequence[Point]) -> list[float]:
+def polygon_area(vertices: Sequence[Point]) -> float:
+    """Retorna a área absoluta de um polígono."""
+    return abs(polygon_signed_area(vertices))
+
+
+def frame_area_percentage(area: float, width: int, height: int) -> float:
+    """Converte uma área em pixels para percentual da área total do frame."""
+    if area < 0:
+        raise ValueError("A área não pode ser negativa.")
+    if width <= 0 or height <= 0:
+        raise ValueError("As dimensões do frame devem ser positivas.")
+    return area / (width * height) * 100.0
+
+
+def polygon_internal_angles(
+    vertices: Sequence[Point], area_tolerance: float = 1e-9
+) -> list[float]:
     """Calcula ângulos internos, incluindo valores acima de 180° em concavidades."""
     if len(vertices) < 3:
         return []
+    if area_tolerance < 0:
+        raise ValueError("A tolerância de área não pode ser negativa.")
     area = polygon_signed_area(vertices)
-    if math.isclose(area, 0.0):
+    if math.isclose(area, 0.0, abs_tol=area_tolerance):
         raise ValueError("O polígono precisa ter área diferente de zero.")
     orientation = 1.0 if area > 0 else -1.0
     angles: list[float] = []

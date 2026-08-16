@@ -29,3 +29,8 @@ def test_clear_resets_everything() -> None:
     assert state.vertices == []
     assert state.strokes == []
     assert not state.closed
+
+
+def test_nearly_collinear_manual_polygon_has_no_extreme_angles() -> None:
+    state = DrawingState(vertices=[(0, 0), (100, 0), (200, 0.1)], closed=True)
+    assert state.angles == []

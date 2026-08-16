@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Self
 
 
 class CameraError(RuntimeError):
@@ -31,7 +31,7 @@ class Camera:
     def close(self) -> None:
         self._capture.release()
 
-    def __enter__(self) -> "Camera":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *_: object) -> None:

@@ -15,6 +15,7 @@ INDEX_MCP, INDEX_PIP, INDEX_TIP = 5, 6, 8
 MIDDLE_PIP, MIDDLE_TIP = 10, 12
 RING_PIP, RING_TIP = 14, 16
 PINKY_MCP, PINKY_PIP, PINKY_TIP = 17, 18, 20
+FINGERTIP_LANDMARKS = (THUMB_TIP, INDEX_TIP, MIDDLE_TIP, RING_TIP, PINKY_TIP)
 
 
 def _validate(landmarks: Sequence[Landmark]) -> None:
@@ -55,8 +56,23 @@ def finger_states(landmarks: Sequence[Landmark]) -> tuple[bool, bool, bool, bool
     )
 
 
+def extended_fingertips(landmarks: Sequence[Landmark]) -> list[tuple[int, tuple[float, float]]]:
+    """Retorna índice e posição 2D das pontas dos dedos estendidos."""
+    states = finger_states(landmarks)
+    return [
+        (tip, (float(landmarks[tip][0]), float(landmarks[tip][1])))
+        for tip, extended in zip(FINGERTIP_LANDMARKS, states, strict=True)
+        if extended
+    ]
+
+
 def is_open_palm(landmarks: Sequence[Landmark]) -> bool:
     return all(finger_states(landmarks))
+
+
+def is_closed_fist(landmarks: Sequence[Landmark]) -> bool:
+    """Verdadeiro somente quando nenhum dos cinco dedos está estendido."""
+    return not any(finger_states(landmarks))
 
 
 def is_l_gesture(landmarks: Sequence[Landmark]) -> bool:
@@ -74,3 +90,33 @@ class GestureLatch:
         triggered = current and not self.active
         self.active = current
         return triggered
+
+
+@dataclass
+class HoldTimer:
+    """Dispara uma vez quando um gesto permanece ativo continuamente."""
+
+    duration: float
+    _started_at: float | None = None
+    _triggered: bool = False
+
+    def __post_init__(self) -> None:
+        if self.duration <= 0:
+            raise ValueError("A duração deve ser positiva.")
+
+    def update(self, active: bool, now: float) -> bool:
+        if not active:
+            self.reset()
+            return False
+        if self._started_at is None or now < self._started_at:
+            self._started_at = now
+            self._triggered = False
+            return False
+        if not self._triggered and now - self._started_at >= self.duration - 1e-9:
+            self._triggered = True
+            return True
+        return False
+
+    def reset(self) -> None:
+        self._started_at = None
+        self._triggered = False

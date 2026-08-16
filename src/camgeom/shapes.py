@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from camgeom.geometry import Point, distance, polygon_internal_angles
+from camgeom.geometry import Point, distance, polygon_area, polygon_internal_angles
+
+MIN_POLYGON_AREA_PX2 = 25.0
 
 
 @dataclass
@@ -43,4 +45,8 @@ class DrawingState:
     def angles(self) -> list[float]:
         if not self.closed:
             return []
-        return polygon_internal_angles(self.vertices)
+        if polygon_area(self.vertices) < MIN_POLYGON_AREA_PX2:
+            return []
+        return polygon_internal_angles(
+            self.vertices, area_tolerance=MIN_POLYGON_AREA_PX2
+        )

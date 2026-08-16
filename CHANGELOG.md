@@ -2,6 +2,23 @@
 
 Todas as mudanças relevantes deste projeto são registradas neste arquivo.
 
+## [1.1.0] - 2026-08-16
+
+### Adicionado
+
+- modo padrão `dedos` para formar polígonos automaticamente com uma ou duas mãos;
+- área projetada em pixels quadrados e percentual do quadro;
+- ângulos internos da figura e abertura entre dedos consecutivos;
+- pinça para congelar ou retomar a medição sem interromper o rastreamento;
+- punho fechado por 0,8 segundo para limpar a figura dinâmica;
+- tolerância de 0,4 segundo para perdas momentâneas de landmarks;
+- rejeição de polígonos autointerseccionados ou praticamente colineares.
+
+### Corrigido
+
+- detecção de área quase nula agora usa tolerância absoluta explícita;
+- figuras manuais quase colineares não geram mais ângulos extremos.
+
 ## [1.0.0] - 2026-08-16
 
 ### Adicionado
