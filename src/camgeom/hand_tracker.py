@@ -7,7 +7,7 @@ import time
 from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Self
+from typing import Any
 
 from camgeom.model import ensure_hand_model
 
@@ -126,7 +126,7 @@ class HandTracker:
     def close(self) -> None:
         self._landmarker.close()
 
-    def __enter__(self) -> Self:
+    def __enter__(self) -> HandTracker:  # noqa: PYI034 - compatível com Python 3.10
         return self
 
     def __exit__(self, *_: object) -> None:
